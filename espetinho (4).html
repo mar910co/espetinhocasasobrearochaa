@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <title>Espetinho</title>
+ <style>
+ :root{
+ --bg: #f7fdf8;
+ --primary: #065f46;
+ --primary-2: #10b981;
+ --text: #0f172a;
+ --muted: #6b7280;
+ --card: #ffffff;
+ --border: #e5e7eb;
+ }
+ *{box-sizing:border-box}
+ body{
+ margin:0;
+ font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+ color:var(--text);
+ background:linear-gradient(180deg, #ecfdf5 0%, var(--bg) 100%);
+ }
+ header{
+ position:sticky; top:0; z-index:10;
+ backdrop-filter:saturate(1.2) blur(6px);
+ background:rgba(255,255,255,0.7);
+ border-bottom:1px solid var(--border);
+ }
+ .container{max-width:880px; margin:0 auto; padding:16px;}
+ h1{margin:0; font-size:clamp(22px, 3vw, 28px)}
+ h2{margin:0 0 8px; font-size:20px}
+ .total-top{font-weight:600}
+ .grid{display:grid; gap:12px}
+ @media (min-width:640px){ .grid-2{grid-template-columns:1fr 1fr} }
+ .card{
+ background:var(--card);
+ border:1px solid var(--border);
+ padding:16px;
+ border-radius:16px;
+ box-shadow:0 6px 16px rgba(16,185,129,0.03);
+ }
+ .row{display:flex; align-items:center; justify-content:space-between; gap:12px}
+ .muted{color:var(--muted)}
+ .price{margin-top:4px}
+ .btn, .btn-outline{
+ padding:10px 14px;
+ border-radius:14px;
+ font-weight:600;
+ cursor:pointer;
+ border:1px solid var(--border);
+ background:#fff;
+ }
+ .btn-primary{
+ background:var(--primary-2);
+ color:white;
+ border-color:transparent;
+ }
+ .btn-primary[disabled]{background:#d1d5db; cursor:not-allowed}
+ .qty{
+ width:46px; text-align:center; padding:7px 8px; border:1px solid var(--border); border-radius:10px;
+ }
+ .circle{
+ width:36px; height:36px; display:grid; place-items:center;
+ border:1px solid var(--border); border-radius:999px; background:#fff; cursor:pointer;
+ }
+ .circle:hover{background:#f8fafc}
+ .footer{padding:24px 0 56px; text-align:center; font-size:12px; color:var(--muted)}
+ .divider{height:1px; background:var(--border); margin:12px 0}
+ .section-title{font-size:18px; font-weight:700; margin-bottom:6px}
+ .tag{display:inline-block; padding:2px 8px; border-radius:999px; background:#e6fcf3; color:var(--primary); font-size:12px; font-weight:700}
+ .list{margin:0; padding-left:18px}
+ .toast{
+ position:fixed; right:16px; bottom:16px; background:#111827; color:#fff; padding:10px 14px; border-radius:12px; opacity:0;
+ transform:translateY(12px); transition:all .25s ease; pointer-events:none; font-size:14px;
+ }
+ .toast.show{opacity:1; transform:translateY(0)}
+ </style>
+</head>
+<body>
+ <header>
+ <div class="container row">
+ <h1>Espetinho</h1>
+ <div class="total-top">Total: <span id="totalTop">R$ 0,00</span></div>
+ </div>
+ </header>
+
+ <main class="container grid" style="padding-top:20px">
+ <!-- Combos -->
+ <section class="grid">
+ <div class="row"><h2>Combos</h2><span class="tag">Acompanha arroz, mandioca, vinagrete e farofa</span></div>
+ <div id="combos" class="grid"></div>
+ </section>
+
+ <!-- Bebidas -->
+ <section class="grid">
+ <div class="row"><h2>Bebidas</h2><span class="tag">R$ 5,00 cada</span></div>
+ <div id="bebidas" class="grid grid-2"></div>
+ </section>
+
+ <!-- Pagamento e dados -->
+ <section class="grid grid-2">
+ <fieldset class="card">
+ <legend class="muted" style="padding:0 6px">Forma de pagamento</legend>
+ <div class="grid grid-2" style="margin-top:8px">
+ <label class="row card" style="gap:8px; padding:10px">
+ <input type="radio" name="pg" value="Pix" checked /> <span>Pix</span>
+ </label>
+ <label class="row card" style="gap:8px; padding:10px">
+ <input type="radio" name="pg" value="Crédito" /> <span>Crédito</span>
+ </label>
+ <label class="row card" style="gap:8px; padding:10px">
+ <input type="radio" name="pg" value="Débito" /> <span>Débito</span>
+ </label>
+ </div>
+ </fieldset>
+
+ <div class="card grid">
+ <label class="grid">
+ <span class="muted">Seu nome (opcional)</span>
+ <input id="nome" placeholder="Ex.: Marco" style="padding:10px 12px; border:1px solid var(--border); border-radius:12px" />
+ </label>
+ <label class="grid">
+ <span class="muted">Observações do pedido (opcional)</span>
+ <textarea id="obs" rows="3" placeholder="Tirar cebola, sem vinagrete, etc." style="padding:10px 12px; border:1px solid var(--border); border-radius:12px"></textarea>
+ </label>
+ </div>
+ </section>
+
+ <!-- Resumo -->
+ <section class="card">
+ <div class="row">
+ <h2 class="section-title">Resumo do pedido</h2>
+ <button class="btn-outline" id="limpar">Limpar</button>
+ </div>
+ <div id="vazio" class="muted">Nenhum item selecionado.</div>
+ <ul id="lista" class="list" style="display:none"></ul>
+ <div class="divider"></div>
+ <div class="row">
+ <div class="muted">Total</div>
+ <div id="total" style="font-weight:800">R$ 0,00</div>
+ </div>
+ </section>
+
+ <!-- Ações -->
+ <section class="row">
+ <a id="wa" class="btn btn-primary" target="_blank" rel="noreferrer">Enviar pedido por WhatsApp</a>
+ <button id="copiar" class="btn-outline">Copiar resumo</button>
+ </section>
+
+ <div id="toast" class="toast">Copiado para a área de transferência</div>
+
+ <div class="footer">
+ Evento em prol da salinha das crianças e escritório pastoral. Obrigado pelo apoio!
+ </div>
+ </main>
+
+<script>
+(function(){
+ // Número fixo/bloqueado para envio
+ const FIXED_WHATS = "65999114215";
+
+ // Catálogo
+ const combos = [
+ { key: "comp1", label: "1 espetinho + acompanhamentos", price: 15 },
+ { key: "comp2", label: "2 espetinhos + acompanhamentos", price: 20 },
+ ];
+ const bebidas = [
+ { key: "coca", label: "Coca-Cola", price: 5 },
+ { key: "cocazero", label: "Coca-Cola sem açúcar", price: 5 },
+ { key: "guarana", label: "Guaraná", price: 5 },
+ { key: "guaranaz", label: "Guaraná sem açúcar", price: 5 },
+ { key: "agua", label: "Água sem gás", price: 5 },
+ { key: "aguag", label: "Água com gás", price: 5 },
+ ];
+ const all = [...combos, ...bebidas];
+ const qty = Object.fromEntries(all.map(i => [i.key, 0]));
+
+ // Helpers
+ const br$ = (n) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+ const el = (sel) => document.querySelector(sel);
+ const make = (tag, props={}, children=[]) => {
+ const node = document.createElement(tag);
+ Object.assign(node, props);
+ children.forEach(c => node.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
+ return node;
+ };
+
+ // Render cards
+ const renderCard = (item) => {
+ const title = make("div", { className:"", innerText: item.label });
+ const price = make("div", { className:"price", innerText: br$(item.price) });
+ const left = make("div", {}, [title, price]);
+ const input = make("input", { className:"qty", readOnly:true, value: qty[item.key] });
+ const minus = make("button", { className:"circle", innerText:"−" });
+ const plus = make("button", { className:"circle", innerText:"+" });
+
+ minus.addEventListener("click", () => { qty[item.key] = Math.max(0, qty[item.key]-1); input.value = qty[item.key]; update(); });
+ plus .addEventListener("click", () => { qty[item.key] = qty[item.key]+1; input.value = qty[item.key]; update(); });
+
+ const right = make("div", { className:"row" }, [minus, input, plus]);
+ const row = make("div", { className:"row" }, [left, right]);
+ const card = make("div", { className:"card" }, [row]);
+ return card;
+ };
+
+ const combosWrap = el("#combos");
+ combos.forEach(i => combosWrap.appendChild(renderCard(i)));
+
+ const bebidasWrap = el("#bebidas");
+ bebidas.forEach(i => bebidasWrap.appendChild(renderCard(i)));
+
+ // Estado e resumo
+ function linhasPedido() {
+ const lines = [];
+ combos.forEach(c => { if(qty[c.key]>0) lines.push(`${qty[c.key]}x ${c.label} — ${br$(c.price*qty[c.key])}`); });
+ bebidas.forEach(b => { if(qty[b.key]>0) lines.push(`${qty[b.key]}x ${b.label} — ${br$(b.price*qty[b.key])}`); });
+ return lines;
+ }
+
+ function total() {
+ return all.reduce((acc, it) => acc + qty[it.key]*it.price, 0);
+ }
+
+ function textoWhatsApp() {
+ const quando = new Date().toLocaleString("pt-BR", { timeZone: "America/Cuiaba" });
+ const nome = el("#nome").value.trim();
+ const obs = el("#obs").value.trim();
+ const pg = document.querySelector('input[name="pg"]:checked')?.value || "Pix";
+ const lines = linhasPedido();
+ const numeradas = lines.map((l, i) => `${i+1}. ${l}`);
+
+ const partes = [
+ "🧾 *PEDIDO — Espetinho*",
+ `📅 *Data/Hora:* ${quando}`,
+ nome ? `👤 *Nome:* ${nome}` : null,
+ "────────────────────",
+ "*Itens*:",
+ ...(numeradas.length ? numeradas : ["(nenhum item selecionado)"]),
+ "────────────────────",
+ `💳 *Pagamento:* ${pg}`,
+ `🧮 *Total:* ${br$(total())}`,
+ obs ? "────────────────────" : null,
+ obs ? `📝 *Observações:* ${obs}` : null,
+ ].filter(Boolean);
+
+ return partes.join("\n");
+ }
+
+ // Atualiza UI
+ function update(){
+ const list = el("#lista");
+ const vazio = el("#vazio");
+ const tot = el("#total");
+ const totTop = el("#totalTop");
+ const lines = linhasPedido();
+ list.innerHTML = "";
+ if(lines.length === 0){
+ vazio.style.display = "";
+ list.style.display = "none";
+ } else {
+ vazio.style.display = "none";
+ list.style.display = "";
+ lines.forEach(l => {
+ const li = make("li", { innerText: l });
+ list.appendChild(li);
+ });
+ }
+ tot.textContent = br$(total());
+ totTop.textContent = br$(total());
+ // botão
+ const waBtn = el("#wa");
+ if(lines.length === 0){
+ waBtn.setAttribute("disabled","disabled");
+ } else {
+ waBtn.removeAttribute("disabled");
+ }
+ }
+ update();
+
+ // Ações
+ el("#wa").addEventListener("click", (e) => {
+ if(linhasPedido().length === 0){ e.preventDefault(); return; }
+ const text = encodeURIComponent(textoWhatsApp());
+ const url = `https://wa.me/65999114215?text=${text}`;
+ e.currentTarget.setAttribute("href", url);
+ });
+
+ el("#copiar").addEventListener("click", async () => {
+ try {
+ await navigator.clipboard.writeText(textoWhatsApp());
+ const t = el("#toast"); t.classList.add("show");
+ setTimeout(() => t.classList.remove("show"), 1600);
+ } catch(e){ alert("Não foi possível copiar."); }
+ });
+
+ el("#limpar").addEventListener("click", () => {
+ Object.keys(qty).forEach(k => qty[k]=0);
+ document.querySelectorAll(".qty").forEach(inp => inp.value = 0);
+ update();
+ });
+
+})();
+</script>
+</body>
+</html>
